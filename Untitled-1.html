@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Holy Apostolic Reformed Church (LIberty Chapel)</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: #1f2937;
+      background: #f3f6fa;
+    }
+
+    header {
+      padding: 32px 20px;
+      text-align: center;
+      color: white;
+      background: #174a70;
+    }
+
+    header img {
+      width: 120px;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 50%;
+      background: white;
+    }
+
+    #church-logo[hidden],
+    #church-image-upload[hidden] { display: none; }
+
+    #church-image-input {
+      display: block;
+      max-width: 100%;
+      margin: 12px auto 0;
+    }
+
+    #church-logo:not([hidden]) { cursor: pointer; }
+
+    main {
+      width: min(1100px, calc(100% - 32px));
+      margin: 28px auto;
+    }
+
+    #search {
+      width: min(100%, 500px);
+      padding: 12px;
+      font-size: 1rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+    }
+
+    .directory-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    button {
+      padding: 11px 16px;
+      border: 0;
+      border-radius: 8px;
+      color: white;
+      background: #174a70;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    button.secondary {
+      color: #334155;
+      background: #e2e8f0;
+    }
+
+    #add-person-form {
+      max-width: 600px;
+      margin: 0 auto 24px;
+      padding: 18px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 3px 14px #00000012;
+    }
+
+    #add-person-form[hidden] { display: none; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .form-grid label {
+      display: grid;
+      gap: 6px;
+    }
+
+    .form-grid input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .person-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .person-actions button {
+      flex: 1;
+      padding: 9px 10px;
+    }
+
+    .person-actions .delete {
+      background: #b42318;
+    }
+
+    #directory {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 18px;
+    }
+
+    .person {
+      padding: 18px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 3px 14px #00000012;
+    }
+
+    .person img {
+      width: 100%;
+      height: 190px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #e2e8f0;
+    }
+
+    .person h2 { margin: 12px 0 8px; font-size: 1.25rem; }
+    .person p { overflow-wrap: anywhere; }
+    a { color: #145da0; }
+    #empty { text-align: center; color: #64748b; }
+  </style>
+</head>
+<body>
+  <header>
+    <img id="church-logo" alt="Church logo" role="button" aria-label="Change church image" tabindex="0" hidden>
+    <div id="church-image-upload">
+      <label for="church-image-input">Upload church image</label>
+      <input id="church-image-input" type="file" accept="image/*">
+    </div>
+    <h1>Holy Apostolic Reformed Church (LIberty Chapel)</h1>
+    <p>People directory</p>
+  </header>
+
+  <main>
+    <div class="directory-controls">
+      <label for="search">Search people</label>
+      <input id="search" type="search" placeholder="Search by name or role">
+      <button id="show-add-person" type="button">Add person</button>
+    </div>
+    <form id="add-person-form" hidden>
+      <div class="form-grid">
+        <label>
+          Name
+          <input id="person-name" name="name" required>
+        </label>
+        <label>
+          Role
+          <input id="person-role" name="role" required>
+        </label>
+        <label>
+          Phone
+          <input id="person-phone" name="phone" type="tel">
+        </label>
+        <label>
+          Public address
+          <input id="person-address" name="address">
+        </label>
+        <label>
+          Photo
+          <input id="person-image" name="image" type="file" accept="image/*">
+        </label>
+      </div>
+      <div class="form-actions">
+        <button type="submit">Save person</button>
+        <button id="cancel-add-person" class="secondary" type="button">Cancel</button>
+      </div>
+    </form>
+    <p id="count" aria-live="polite"></p>
+    <section id="directory" aria-label="People directory"></section>
+    <p id="empty" hidden>No matching people found.</p>
+  </main>
+
+  <script>
+    // Add entries by copying an object and changing its details.
+    // Use only contact details that are approved for public display.
+    const defaultPeople = [
+      {
+        name: "Benjamin Borketey",
+        role: "Staff member",
+        phone: "+233575000495",
+        address: "Institution's public address",
+        image: "images/person-one.jpg"
+      },
+      {
+        name: "Person Two",
+        role: "Volunteer",
+        phone: "",
+        address: "Institution's public address",
+        image: "images/person-two.jpg"
+      },
+      {
+        name: "Person Three",
+        role: "Church member",
+        phone: "",
+        address: "Institution's public address",
+        image: "images/person-three.jpg"
+      },
+      {
+        name: "Person Four",
+        role: "Church member",
+        phone: "",
+        address: "Institution's public address",
+        image: "images/person-four.jpg"
+      },
+      {
+        name: "Person Five",
+        role: "Volunteer",
+        phone: "",
+        address: "Institution's public address",
+        image: "images/person-five.jpg"
+      },
+      {
+        name: "Person Six",
+        role: "Church member",
+        phone: "",
+        address: "Institution's public address",
+        image: "images/person-six.jpg"
+      },
+      {
+        name: "Person Seven",
+        role: "Volunteer",
+        phone: "",
+        address: "Institution's public address",
+        image: "images/person-seven.jpg"
+      },
+      {
+        name: "Person Eight",
+        role: "Church member",
+        phone: "",
+        address: "Institution's public address",
+        image: "images/person-eight.jpg"
+      }
+
+      // Add more entries here, separated by commas.
+    ];
+
+    let directoryState = { people: [], hiddenDefaults: [], defaultUpdates: {} };
+    try {
+      const stored = JSON.parse(localStorage.getItem("directoryState") || "null");
+      if (stored) directoryState = {
+        people: Array.isArray(stored.people) ? stored.people : [],
+        hiddenDefaults: Array.isArray(stored.hiddenDefaults) ? stored.hiddenDefaults : [],
+        defaultUpdates: stored.defaultUpdates || {}
+      };
+      else {
+        const oldSavedPeople = JSON.parse(localStorage.getItem("directoryPeople") || "[]");
+        if (Array.isArray(oldSavedPeople)) directoryState.people = oldSavedPeople;
+      }
+    } catch {
+      directoryState = { people: [], hiddenDefaults: [], defaultUpdates: {} };
+    }
+    const visibleDefaultPeople = defaultPeople
+      .filter(person => !directoryState.hiddenDefaults.includes(person.name))
+      .map(person => ({
+        ...person,
+        ...(directoryState.defaultUpdates[person.name] || {}),
+        _defaultName: person.name
+      }));
+    const people = [...visibleDefaultPeople, ...directoryState.people];
+
+    const directory = document.querySelector("#directory");
+    const search = document.querySelector("#search");
+    const count = document.querySelector("#count");
+    const empty = document.querySelector("#empty");
+    const addPersonForm = document.querySelector("#add-person-form");
+    const showAddPerson = document.querySelector("#show-add-person");
+    const cancelAddPerson = document.querySelector("#cancel-add-person");
+    let editingPerson = null;
+
+    const churchLogo = document.querySelector("#church-logo");
+    const churchImageInput = document.querySelector("#church-image-input");
+    const churchImageUpload = document.querySelector("#church-image-upload");
+
+    try {
+      const savedChurchImage = localStorage.getItem("churchLogo");
+      if (savedChurchImage) {
+        churchLogo.src = savedChurchImage;
+        churchLogo.hidden = false;
+        churchImageUpload.hidden = true;
+      }
+    } catch (error) {
+      console.error("Could not load the saved church image.", error);
+    }
+
+    churchImageInput.addEventListener("change", () => {
+      const file = churchImageInput.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.addEventListener("load", () => {
+        try {
+          localStorage.setItem("churchLogo", reader.result);
+          churchLogo.src = reader.result;
+          churchLogo.hidden = false;
+          churchImageUpload.hidden = true;
+        } catch (error) {
+          alert("Could not save this image in your browser. Try a smaller image.");
+          console.error("Could not save the church image.", error);
+        }
+      });
+      reader.addEventListener("error", () => {
+        alert("Could not read the selected image.");
+      });
+      reader.readAsDataURL(file);
+    });
+
+    function chooseChurchImage() {
+      churchImageInput.value = "";
+      churchImageInput.click();
+    }
+
+    churchLogo.addEventListener("click", chooseChurchImage);
+    churchLogo.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        chooseChurchImage();
+      }
+    });
+
+    function saveDirectoryState() {
+      localStorage.setItem("directoryState", JSON.stringify(directoryState));
+    }
+
+    showAddPerson.addEventListener("click", () => {
+      editingPerson = null;
+      addPersonForm.reset();
+      addPersonForm.querySelector('button[type="submit"]').textContent = "Save person";
+      showAddPerson.textContent = "Add person";
+      addPersonForm.hidden = false;
+      document.querySelector("#person-name").focus();
+    });
+
+    cancelAddPerson.addEventListener("click", () => {
+      addPersonForm.reset();
+      addPersonForm.hidden = true;
+      editingPerson = null;
+      showAddPerson.textContent = "Add person";
+      showAddPerson.focus();
+    });
+
+    addPersonForm.addEventListener("submit", event => {
+      event.preventDefault();
+
+      const imageInput = document.querySelector("#person-image");
+      const imageFile = imageInput.files[0];
+
+      const finishSave = image => {
+        const person = {
+          name: document.querySelector("#person-name").value.trim(),
+          role: document.querySelector("#person-role").value.trim(),
+          phone: document.querySelector("#person-phone").value.trim(),
+          address: document.querySelector("#person-address").value.trim(),
+          image
+        };
+
+        if (editingPerson) {
+          const oldName = editingPerson._defaultName || editingPerson.name;
+          const savedIndex = directoryState.people.indexOf(editingPerson);
+          const defaultIndex = defaultPeople.findIndex(item => item.name === oldName);
+
+          if (savedIndex >= 0) {
+            directoryState.people[savedIndex] = person;
+          } else if (defaultIndex >= 0) {
+            directoryState.defaultUpdates[oldName] = person;
+          }
+
+          Object.assign(editingPerson, person);
+          saveDirectoryState();
+        } else {
+          people.push(person);
+          directoryState.people.push(person);
+          saveDirectoryState();
+        }
+
+        addPersonForm.reset();
+        addPersonForm.hidden = true;
+        editingPerson = null;
+        showAddPerson.textContent = "Add person";
+        search.value = "";
+        renderPeople();
+        showAddPerson.focus();
+      };
+
+      if (imageFile) {
+        const reader = new FileReader();
+        reader.onload = () => finishSave(reader.result);
+        reader.readAsDataURL(imageFile);
+      } else {
+        finishSave(editingPerson ? editingPerson.image || "" : "");
+      }
+    });
+
+    function renderPeople(query = "") {
+      directory.replaceChildren();
+
+      const matches = people.filter(person =>
+        `${person.name} ${person.role}`.toLowerCase().includes(query.toLowerCase())
+      );
+
+      count.textContent = `${matches.length} ${matches.length === 1 ? "person" : "people"}`;
+      empty.hidden = matches.length > 0;
+
+      for (const person of matches) {
+        const card = document.createElement("article");
+        card.className = "person";
+
+        const image = document.createElement("img");
+        image.src = person.image || "https://placehold.co/600x400?text=Photo";
+        image.alt = `Photo of ${person.name}`;
+        image.onerror = () => {
+          image.src = "https://placehold.co/600x400?text=Photo";
+        };
+        card.append(image);
+
+        const name = document.createElement("h2");
+        name.textContent = person.name;
+        card.append(name);
+
+        if (person.role) {
+          const role = document.createElement("p");
+          role.textContent = person.role;
+          card.append(role);
+        }
+
+        if (person.phone) {
+          const phone = document.createElement("p");
+          const link = document.createElement("a");
+          link.href = `tel:${person.phone.replace(/[^\d+]/g, "")}`;
+          link.textContent = person.phone;
+          phone.append("Phone: ", link);
+          card.append(phone);
+        }
+
+        if (person.address) {
+          const address = document.createElement("p");
+          address.textContent = `Public address: ${person.address}`;
+          card.append(address);
+        }
+
+        const actions = document.createElement("div");
+        actions.className = "person-actions";
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = "Edit";
+        editButton.addEventListener("click", () => {
+          editingPerson = person;
+          document.querySelector("#person-name").value = person.name;
+          document.querySelector("#person-role").value = person.role;
+          document.querySelector("#person-phone").value = person.phone || "";
+          document.querySelector("#person-address").value = person.address || "";
+          addPersonForm.querySelector('button[type="submit"]').textContent = "Save changes";
+          showAddPerson.textContent = "Edit person";
+          addPersonForm.hidden = false;
+          document.querySelector("#person-name").focus();
+        });
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete";
+        deleteButton.textContent = "Delete";
+        deleteButton.addEventListener("click", () => {
+          if (!confirm(`Delete ${person.name}?`)) return;
+
+          const savedIndex = directoryState.people.indexOf(person);
+          if (savedIndex >= 0) {
+            directoryState.people.splice(savedIndex, 1);
+          } else {
+            const defaultName = person._defaultName || person.name;
+            if (!directoryState.hiddenDefaults.includes(defaultName)) {
+              directoryState.hiddenDefaults.push(defaultName);
+            }
+            delete directoryState.defaultUpdates[defaultName];
+          }
+
+          const peopleIndex = people.indexOf(person);
+          if (peopleIndex >= 0) people.splice(peopleIndex, 1);
+          saveDirectoryState();
+          renderPeople(search.value);
+        });
+
+        actions.append(editButton, deleteButton);
+        card.append(actions);
+
+        directory.append(card);
+      }
+    }
+
+    search.addEventListener("input", () => renderPeople(search.value));
+    renderPeople();
+  </script>
+</body>
+</html>
