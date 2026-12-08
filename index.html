@@ -15,30 +15,32 @@
     }
 
     header {
-      padding: 32px 20px;
-      text-align: center;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 8px 16px;
       color: white;
       background: #174a70;
     }
 
     header img {
-      width: 120px;
-      height: 120px;
-      object-fit: cover;
-      border-radius: 50%;
-      background: white;
+      flex: 0 0 88px;
+      width: 88px;
+      height: 88px;
+      object-fit: contain;
     }
 
-    #church-logo[hidden],
-    #church-image-upload[hidden] { display: none; }
-
-    #church-image-input {
-      display: block;
-      max-width: 100%;
-      margin: 12px auto 0;
+    .header-content {
+      flex: 1;
+      text-align: center;
     }
 
-    #church-logo:not([hidden]) { cursor: pointer; }
+    .header-content h1 {
+      margin: 0;
+      font-size: clamp(1.1rem, 3vw, 1.8rem);
+    }
+
+    .header-content p { margin: 4px 0 0; }
 
     main {
       width: min(1100px, calc(100% - 32px));
@@ -156,13 +158,10 @@
 </head>
 <body>
   <header>
-    <img id="church-logo" alt="Church logo" role="button" aria-label="Change church image" tabindex="0" hidden>
-    <div id="church-image-upload">
-      <label for="church-image-input">Upload church image</label>
-      <input id="church-image-input" type="file" accept="image/*">
+    <img src="church-logo.png" alt="Holy Apostolic Reformed Church logo">
+    <div class="header-content">
+      <h1>Holy Apostolic Reformed Church (LIberty Chapel)</h1>
     </div>
-    <h1>Holy Apostolic Reformed Church (LIberty Chapel)</h1>
-    <p>People directory</p>
   </header>
 
   <main>
@@ -300,56 +299,6 @@
     const showAddPerson = document.querySelector("#show-add-person");
     const cancelAddPerson = document.querySelector("#cancel-add-person");
     let editingPerson = null;
-
-    const churchLogo = document.querySelector("#church-logo");
-    const churchImageInput = document.querySelector("#church-image-input");
-    const churchImageUpload = document.querySelector("#church-image-upload");
-
-    try {
-      const savedChurchImage = localStorage.getItem("churchLogo");
-      if (savedChurchImage) {
-        churchLogo.src = savedChurchImage;
-        churchLogo.hidden = false;
-        churchImageUpload.hidden = true;
-      }
-    } catch (error) {
-      console.error("Could not load the saved church image.", error);
-    }
-
-    churchImageInput.addEventListener("change", () => {
-      const file = churchImageInput.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.addEventListener("load", () => {
-        try {
-          localStorage.setItem("churchLogo", reader.result);
-          churchLogo.src = reader.result;
-          churchLogo.hidden = false;
-          churchImageUpload.hidden = true;
-        } catch (error) {
-          alert("Could not save this image in your browser. Try a smaller image.");
-          console.error("Could not save the church image.", error);
-        }
-      });
-      reader.addEventListener("error", () => {
-        alert("Could not read the selected image.");
-      });
-      reader.readAsDataURL(file);
-    });
-
-    function chooseChurchImage() {
-      churchImageInput.value = "";
-      churchImageInput.click();
-    }
-
-    churchLogo.addEventListener("click", chooseChurchImage);
-    churchLogo.addEventListener("keydown", event => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        chooseChurchImage();
-      }
-    });
 
     function saveDirectoryState() {
       localStorage.setItem("directoryState", JSON.stringify(directoryState));
